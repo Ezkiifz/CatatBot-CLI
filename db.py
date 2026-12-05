@@ -96,7 +96,58 @@ def forgot_pass_query(new_password, email):
         return True, "Password updated successfully. Please log in again."
     except Exception as exc:
         return False, f"Update password failed, {exc}"
-    
+
+def get_user_by_id(user_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+        user = cur.fetchone()
+        con.close()
+        if user:
+            return True, user
+        return False, "User not found."
+    except Exception as exc:
+        return False, f"Get profile failed: {exc}"
+
+def update_profile_query(user_id, fullname, username, email):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT id FROM users WHERE email = ? AND id != ?", (email, user_id))
+        if cur.fetchone():
+            con.close()
+            return False, "Email is already used by another account."
+        cur.execute(
+            "UPDATE users SET fullname = ?, username = ?, email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (fullname, username, email, user_id)
+        )
+        con.commit()
+        con.close()
+        return True, "Profile updated successfully."
+    except Exception as exc:
+        return False, f"Update profile failed: {exc}"    
+
+def change_password_query(user_id, old_password, new_password):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT password FROM users WHERE id = ?", (user_id,))
+        row = cur.fetchone()
+        if not row or not bcrypt.checkpw(old_password.encode('utf-8'), row['password']):
+            con.close()
+            return False, "Old password is incorrect."
+        hashed_password = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+        cur.execute(
+            "UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (hashed_password, user_id)
+        )
+        con.commit()
+        con.close()
+        return True, "Password changed successfully."
+    except Exception as exc:
+        return False, f"Change password failed: {exc}"
+
 if __name__ == "__main__":
     init_db()
     print("Database initialized successfully.")
