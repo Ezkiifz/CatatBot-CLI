@@ -66,7 +66,7 @@ def logout():
     
 def forgot_password():
     email        = input("Input your email address  : ").strip()
-    new_password = getpass("Input new password      : ").strip()
+    new_password = input_password("Input new password      : ").strip()
     success, message = forgot_pass_query(new_password, email)
     print(message)
     if success:
@@ -172,8 +172,8 @@ def edit_profile(admin):
     return admin
 
 def change_password(admin):
-    old_password = getpass("Input your old password : ").strip()
-    new_password = getpass("Input your new password : ").strip()
+    old_password = input_password("Input your old password : ").strip()
+    new_password = input_password("Input your new password : ").strip()
     success, message = change_password_query(admin['id'], old_password, new_password)
     print(f"\n{message}")
 
