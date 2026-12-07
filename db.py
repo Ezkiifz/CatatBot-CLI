@@ -18,6 +18,7 @@ def init_db():
                     email TEXT NOT NULL,
                     password BLOB NOT NULL, 
                     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+                    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )''')
@@ -25,6 +26,7 @@ def init_db():
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     user_id INTEGER NOT NULL,
                     description TEXT,
+                    duration TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (user_id) REFERENCES users (id)
                 )''')
@@ -42,7 +44,7 @@ def register_query(fullname, username, email, password):
         con = get_db_connect()
         cur = con.cursor()
         hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-        cur.execute("INSERT INTO users (fullname, username, email, password, role) VALUES (?, ?, ?, ?, ?)", (fullname, username, email, hashed_password, "user"))
+        cur.execute("INSERT INTO users (fullname, username, email, password, role, status) VALUES (?, ?, ?, ?, ?, ?)", (fullname, username, email, hashed_password, "user", "active"))
         con.commit()
         con.close()
         return True, "Registration Successfull"
@@ -147,6 +149,64 @@ def change_password_query(user_id, old_password, new_password):
         return True, "Password changed successfully."
     except Exception as exc:
         return False, f"Change password failed: {exc}"
+
+def chat_activity_query(user_id, description, duration):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("INSERT INTO activities (user_id, description, duration) VALUES (?, ?, ?)", (user_id, description, duration))
+        activity_id = cur.lastrowid
+        con.commit()
+        con.close()
+        return True, activity_id
+    except Exception as exc:
+        return False, f"Chat activity logging failed: {exc}"
+
+def log_chat_history(activity_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("INSERT INTO chat_history (activity_id) VALUES (?)", (activity_id,))
+        con.commit()
+        con.close()
+        return True, "Chat history logged successfully."
+    except Exception as exc:
+        return False, f"Log chat history failed: {exc}"
+
+def get_chat_history(activity_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT * FROM chat_history WHERE activity_id = ? ORDER BY created_at DESC", (activity_id,))
+        history = cur.fetchall()
+        con.close()
+        return True, history
+    except Exception as exc:
+        return False, f"Get chat history failed: {exc}"
+
+def get_user_activities(user_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT * FROM activities WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
+        activities = cur.fetchall()
+        con.close()
+        return True, activities
+    except Exception as exc:
+        return False, f"Get user activities failed: {exc}"
+
+def get_activity_by_id(activity_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT * FROM activities WHERE id = ?", (activity_id,))
+        activity = cur.fetchone()
+        con.close()
+        if activity:
+            return True, activity
+        return False, "Activity not found."
+    except Exception as exc:
+        return False, f"Get activity failed: {exc}"
 
 if __name__ == "__main__":
     init_db()

@@ -36,7 +36,7 @@ CatatBot-CLI/
 2. (Opsional) Buat dan aktifkan virtual environment:
 
    ```bash
-   python -m venv venv
+   py -m venv venv
    # Windows
    venv\Scripts\activate
    # macOS / Linux
@@ -55,18 +55,18 @@ CatatBot-CLI/
 5. Jalankan database SQlite:
 
    ```bash
-   python db.py
+   py db.py
    ```
 
 ## Cara Menjalankan Skrip
 
 ```bash
-python main.py
+py main.py
 ```
 
 ## Command agar Mendapatkan Hak Akses Admin
 ```bash
-python -c "import bcrypt; from db import get_db_connect; con = get_db_connect(); pw = bcrypt.hashpw(b'admin123', bcrypt.gensalt()); con.execute('INSERT INTO users (fullname, username, email, password, role) VALUES (?, ?, ?, ?, ?)', ('Administrator', 'admin', 'admin@gmail.com', pw, 'admin')); con.commit(); con.close(); print('Admin berhasil dibuat')"
+py -c "import bcrypt; from db import get_db_connect; con = get_db_connect(); pw = bcrypt.hashpw(b'admin123', bcrypt.gensalt()); con.execute('INSERT INTO users (fullname, username, email, password, role, status) VALUES (?, ?, ?, ?, ?, ?)', ('Administrator', 'admin', 'admin@gmail.com', pw, 'admin', 'active')); con.commit(); con.close(); print('Admin created successfully')"
 ```
 
 
