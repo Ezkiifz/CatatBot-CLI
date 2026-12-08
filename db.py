@@ -75,7 +75,7 @@ def login_admin_query(email, password):
         cur.execute(
         "SELECT * FROM users WHERE email = ? AND role = ? AND status = ?",
         (email, "admin", "active")
-  )
+)
         admin = cur.fetchone()
         con.close()
 
@@ -324,7 +324,6 @@ def delete_user_admin_query(user_id):
         con = get_db_connect()
         cur = con.cursor()
 
-        # Get all activity IDs belonging to this user
         cur.execute(
             "SELECT id FROM activities WHERE user_id = ?",
             (user_id,)
@@ -332,20 +331,17 @@ def delete_user_admin_query(user_id):
 
         activities = cur.fetchall()
 
-        # Delete related chat history first
         for activity in activities:
             cur.execute(
                 "DELETE FROM chat_history WHERE activity_id = ?",
                 (activity['id'],)
             )
 
-        # Delete activities
         cur.execute(
             "DELETE FROM activities WHERE user_id = ?",
             (user_id,)
         )
 
-        # Delete user
         cur.execute(
             "DELETE FROM users WHERE id = ?",
             (user_id,)
@@ -366,12 +362,7 @@ def delete_user_admin_query(user_id):
         con.close()
         return False, f"Delete user failed: {exc}"
 
-
-if __name__ == "__main__":
-    init_db()
-    print("Database initialized successfully.")
-
-def get_all_users():
+def get_all_users_rankings():
     try:
         con = get_db_connect()
         cur = con.cursor()
@@ -392,4 +383,9 @@ def get_all_activities():
         return True, rows
     except Exception as exc:
         return False, f"Get activities failed: {exc}"
+
+if __name__ == "__main__":
+    init_db()
+    print("Database initialized successfully.")
+
 

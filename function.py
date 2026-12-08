@@ -1,5 +1,4 @@
-from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history, get_all_activities, get_all_users
-from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history,  get_all_users_query, get_user_detail_query, update_user_admin_query, delete_user_admin_query
+from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history,  get_all_users_query, get_user_detail_query, update_user_admin_query, delete_user_admin_query, get_all_activities, get_all_users_rankings
 import msvcrt
 import os 
 import requests
@@ -241,7 +240,7 @@ def detail_activity(activity_id):
             break
 
 def rankings():
-    ok_u, users = get_all_users()
+    ok_u, users = get_all_users_rankings()
     ok_a, activities = get_all_activities()
     if not ok_u or not ok_a:
         print("\nFailed to load ranking data.")
