@@ -371,3 +371,25 @@ if __name__ == "__main__":
     init_db()
     print("Database initialized successfully.")
 
+def get_all_users():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT id, fullname, username, email, status FROM users WHERE role = ?", ("user",))
+        users = cur.fetchall()
+        con.close()
+        return True, users
+    except Exception as exc:
+        return False, f"Get users failed: {exc}"
+
+def get_all_activities():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT user_id FROM activities")
+        rows = cur.fetchall()
+        con.close()
+        return True, rows
+    except Exception as exc:
+        return False, f"Get activities failed: {exc}"
+
