@@ -2,3 +2,4 @@
 Catatbot.db
 __pycache__/
 *.pyc
+.vscode/

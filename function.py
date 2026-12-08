@@ -5,7 +5,7 @@ import requests
 from dotenv import load_dotenv
 load_dotenv()
 
-# User and Admin Authentication Functions
+# Client-side functions for user interaction and application flow
 def homepage(user):
     while True:
         print("\n================================")
@@ -121,77 +121,6 @@ def chatbot_feat(user):
             print(f"\nCatatBot: Failed to get response from API. Status code: {res.status_code}")
             print(res.text)
 
-def logout():
-    print("\nLogout succesfull. Return to main menu....\n")
-    return None
-    
-def forgot_password():
-    email        = input("Input your email address  : ").strip()
-    new_password = input_password("Input new password      : ").strip()
-    success, msg = forgot_pass_query(new_password, email)
-    print(msg)
-    if success:
-        login()
-
-def login():
-    email    = input("\nInput your email address  : ").strip()
-    password = input_password("Input your password       : ").strip()
-    success_user, user_login = login_query(email, password)
-    if success_user and user_login:
-        print(f"\nWelcome {user_login['email']} to CatatBot App")
-        homepage(user_login)
-        return user_login
-
-    success_admin, admin_login = login_admin_query(email, password)
-    if success_admin and admin_login:
-        print(f"\nWelcome {admin_login['email']} to Dashboard")
-        dashboard(admin_login)
-        return admin_login
-    
-    print("\nEmail or password was wrong.")
-    return None
-
-MIN_PASSWORD = 10
-
-def password_validation(password):
-    if len(password) < MIN_PASSWORD:
-        return False, f"Password must be at least {MIN_PASSWORD} characters long."
-    return True, ""
-
-def input_password(input_pass="Input your password       : "):
-    print(input_pass, end="", flush=True)
-    password = ""
-    while True:
-        ch = msvcrt.getch()
-        if ch in (b"\r", b"\n"): 
-            print()
-            break
-        elif ch == b"\x08":
-            if len(password) > 0:
-                password = password[:-1]
-                print("\b \b", end="", flush=True)
-        else:
-            password += ch.decode("utf-8", errors="ignore")
-            print("*", end="", flush=True)
-    return password.strip()
-
-def register():
-    fullname = input("Input your name            : ").strip()
-    username = input("Input your username        : ").strip()
-    email    = input("Input your email address   : ").strip()
-
-    while True:
-        password = input_password("Input your password        : ").strip()
-        ok, msg = password_validation(password)
-        if ok:
-            break
-        print(msg)
-
-    success, message = register_query(fullname, username, email, password)
-    print(message)
-    if success:
-        print(f"Welcome, {fullname}!")
-
 def history_activities(user):
     while True:
         user_id = user['id']
@@ -263,6 +192,79 @@ def rankings():
     for i, uid in enumerate(urutan, start=1):
         print(f"{i}. | {names[uid]} | {count[uid]} XP")
     input("\nPress Enter to go back...")
+
+# Authentication 
+def logout():
+    print("\nLogout succesfull. Return to main menu....\n")
+    return None
+    
+def forgot_password():
+    email        = input("Input your email address  : ").strip()
+    new_password = input_password("Input new password      : ").strip()
+    success, msg = forgot_pass_query(new_password, email)
+    print(msg)
+    if success:
+        login()
+
+def login():
+    email    = input("\nInput your email address  : ").strip()
+    password = input_password("Input your password       : ").strip()
+    success_user, user_login = login_query(email, password)
+    if success_user and user_login:
+        print(f"\nWelcome {user_login['email']} to CatatBot App")
+        homepage(user_login)
+        return user_login
+
+    success_admin, admin_login = login_admin_query(email, password)
+    if success_admin and admin_login:
+        print(f"\nWelcome {admin_login['email']} to Dashboard")
+        dashboard(admin_login)
+        return admin_login
+    
+    print("\nEmail or password was wrong.")
+    return None
+
+MIN_PASSWORD = 10
+
+def password_validation(password):
+    if len(password) < MIN_PASSWORD:
+        return False, f"Password must be at least {MIN_PASSWORD} characters long."
+    return True, ""
+
+def input_password(input_pass="Input your password       : "):
+    print(input_pass, end="", flush=True)
+    password = ""
+    while True:
+        ch = msvcrt.getch()
+        if ch in (b"\r", b"\n"): 
+            print()
+            break
+        elif ch == b"\x08":
+            if len(password) > 0:
+                password = password[:-1]
+                print("\b \b", end="", flush=True)
+        else:
+            password += ch.decode("utf-8", errors="ignore")
+            print("*", end="", flush=True)
+    return password.strip()
+
+# User Registration
+def register():
+    fullname = input("Input your name            : ").strip()
+    username = input("Input your username        : ").strip()
+    email    = input("Input your email address   : ").strip()
+
+    while True:
+        password = input_password("Input your password        : ").strip()
+        ok, msg = password_validation(password)
+        if ok:
+            break
+        print(msg)
+
+    success, message = register_query(fullname, username, email, password)
+    print(message)
+    if success:
+        print(f"Welcome, {fullname}!")
 
 # Admin dashboard and profile management functions
 def dashboard(admin):
@@ -519,12 +521,9 @@ def edit_user_data(user_id):
             role,
             status
         )
-
         print(f"\n{message}")
-
     else:
         print("\nChanges cancelled.")
-
 
 def delete_user_data(user_id):
     success, user = get_user_detail_query(user_id)
