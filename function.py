@@ -1,4 +1,4 @@
-from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history
+from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history,  get_all_users_query, get_user_detail_query, update_user_admin_query, delete_user_admin_query
 import msvcrt
 import os 
 import requests
@@ -252,7 +252,7 @@ def dashboard(admin):
         print("3. Logout")
         choice_list = int(input("Input (1/2/3): ").strip())
         if choice_list == 1:
-            manage_user_data_page()
+            manage_user_data_page(admin['id'])
         elif choice_list == 2:
             admin = admin_profile(admin)
         elif choice_list == 3:
@@ -323,5 +323,207 @@ def change_password(admin):
             return updated_admin
     return admin
 
-def manage_user_data_page():
-    pass
+
+def manage_user_data_page(admin_id=None):
+    while True:
+        success, users = get_all_users_query()
+
+        if not success:
+            print(f"\n{users}")
+            return
+
+        print("\n==============================================")
+        print("                MANAGE USER                  ")
+        print("==============================================")
+        print("ID | Fullname | Username | Role | Status | Activity")
+        print("----------------------------------------------")
+
+        for user in users:
+            print(
+                f"{user['id']} | "
+                f"{user['fullname']} | "
+                f"{user['username']} | "
+                f"{user['role']} | "
+                f"{user['status']} | "
+                f"{user['total_activities']}"
+            )
+
+        print("----------------------------------------------")
+        print("1. View User Detail")
+        print("2. Edit User")
+        print("3. Delete User")
+        print("4. Back to Dashboard")
+
+        choice = input("\nChoose menu (1-4): ").strip()
+
+        if choice == "1":
+            try:
+                user_id = int(input("Enter User ID: "))
+                view_user_detail(user_id)
+            except ValueError:
+                print("Invalid User ID.")
+
+        elif choice == "2":
+            try:
+                user_id = int(input("Enter User ID: "))
+                edit_user_data(user_id)
+            except ValueError:
+                print("Invalid User ID.")
+
+        elif choice == "3":
+            try:
+                user_id = int(input("Enter User ID: "))
+
+                if admin_id is not None and user_id == admin_id:
+                    print("You cannot delete your own admin account.")
+                    continue
+
+                delete_user_data(user_id)
+
+            except ValueError:
+                print("Invalid User ID.")
+
+        elif choice == "4":
+            return
+
+        else:
+            print("Invalid menu choice.")
+
+
+def view_user_detail(user_id):
+    success, user = get_user_detail_query(user_id)
+
+    if not success:
+        print(f"\n{user}")
+        return
+
+    print("\n================================")
+    print("           USER DETAIL          ")
+    print("================================")
+    print(f"ID User       : {user['id']}")
+    print(f"Fullname      : {user['fullname']}")
+    print(f"Username      : {user['username']}")
+    print(f"Email         : {user['email']}")
+    print(f"Role          : {user['role']}")
+    print(f"Account Status: {user['status']}")
+    print(f"Total Activity: {user['total_activities']}")
+    print(f"Created At    : {user['created_at']}")
+    print(f"Updated At    : {user['updated_at']}")
+    print("================================")
+
+    input("\nPress Enter to continue...")
+
+
+def edit_user_data(user_id):
+    success, user = get_user_detail_query(user_id)
+
+    if not success:
+        print(f"\n{user}")
+        return
+
+    print("\n================================")
+    print("             EDIT USER          ")
+    print("================================")
+    print(f"ID User  : {user['id']} (Cannot be changed)")
+
+    print("\nLeave blank to keep the current value.")
+
+    fullname = input(
+        f"Fullname [{user['fullname']}]: "
+    ).strip() or user['fullname']
+
+    username = input(
+        f"Username [{user['username']}]: "
+    ).strip() or user['username']
+
+    email = input(
+        f"Email [{user['email']}]: "
+    ).strip() or user['email']
+
+    print("\nAvailable Roles:")
+    print("1. User")
+    print("2. Admin")
+
+    role_choice = input(
+        f"Select Role [{user['role']}]: "
+    ).strip()
+
+    if role_choice == "1":
+        role = "user"
+    elif role_choice == "2":
+        role = "admin"
+    elif role_choice == "":
+        role = user['role']
+    else:
+        print("Invalid role.")
+        return
+
+    print("\nAvailable Status:")
+    print("1. Active")
+    print("2. Inactive")
+
+    status_choice = input(
+        f"Select Status [{user['status']}]: "
+    ).strip()
+
+    if status_choice == "1":
+        status = "active"
+    elif status_choice == "2":
+        status = "inactive"
+    elif status_choice == "":
+        status = user['status']
+    else:
+        print("Invalid status.")
+        return
+
+    print("\n================================")
+    print("          CONFIRM CHANGES       ")
+    print("================================")
+    print(f"Fullname : {fullname}")
+    print(f"Username : {username}")
+    print(f"Email    : {email}")
+    print(f"Role     : {role}")
+    print(f"Status   : {status}")
+
+    confirm = input("\nSave changes? (y/n): ").strip().lower()
+
+    if confirm == "y" or confirm == "yes":
+        success, message = update_user_admin_query(
+            user_id,
+            fullname,
+            username,
+            email,
+            role,
+            status
+        )
+
+        print(f"\n{message}")
+
+    else:
+        print("\nChanges cancelled.")
+
+
+def delete_user_data(user_id):
+    success, user = get_user_detail_query(user_id)
+
+    if not success:
+        print(f"\n{user}")
+        return
+
+    print("\n================================")
+    print("            DELETE USER         ")
+    print("================================")
+    print(f"ID       : {user['id']}")
+    print(f"Fullname : {user['fullname']}")
+    print(f"Email    : {user['email']}")
+    print("================================")
+
+    confirm = input(
+        "\nAre you sure you want to delete this user? (y/n): "
+    ).strip().lower()
+
+    if confirm == "y" or confirm == "yes":
+        success, message = delete_user_admin_query(user_id)
+        print(f"\n{message}")
+    else:
+        print("\nDelete cancelled.")
