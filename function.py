@@ -1,4 +1,4 @@
-from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history
+from db import get_activity_by_id, register_query, login_query, forgot_pass_query, login_admin_query, get_user_by_id, update_profile_query, change_password_query, chat_activity_query, get_user_activities, log_chat_history, get_all_activities, get_all_users
 import msvcrt
 import os 
 import requests
@@ -31,7 +31,7 @@ def homepage(user):
         else:
             print("\nYou have entered the number incorrectly.")
             retry = str(input("Try Again? (y/n): ")).strip().lower()
-            if retry == "y" and retry == "yes":
+            if retry == "y" or retry == "yes":
                 continue
 
 def user_profile(user):
@@ -119,6 +119,7 @@ def chatbot_feat(user):
             break
         else:
             print(f"\nCatatBot: Failed to get response from API. Status code: {res.status_code}")
+            print(res.text)
 
 def logout():
     print("\nLogout succesfull. Return to main menu....\n")
@@ -239,7 +240,29 @@ def detail_activity(activity_id):
             break
 
 def rankings():
-    pass
+    ok_u, users = get_all_users()
+    ok_a, activities = get_all_activities()
+    if not ok_u or not ok_a:
+        print("\nFailed to load ranking data.")
+        return
+
+    count = {}   
+    names = {}   
+    for u in users:
+        count[u['id']] = 0
+        names[u['id']] = u['username']
+
+    for a in activities:
+        if a['user_id'] in count:
+            count[a['user_id']] += 10
+
+    urutan = sorted(count, key=count.get, reverse=True)
+
+    print("\n================ RANKINGS ================")
+    print("Rank | Username | Total Points")
+    for i, uid in enumerate(urutan, start=1):
+        print(f"{i}. | {names[uid]} | {count[uid]} XP")
+    input("\nPress Enter to go back...")
 
 # Admin dashboard and profile management functions
 def dashboard(admin):
