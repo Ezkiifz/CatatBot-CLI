@@ -55,7 +55,10 @@ def login_query(email, password):
     try:
         con = get_db_connect()
         cur = con.cursor()
-        cur.execute("SELECT * FROM users WHERE email = ? AND role = ?", (email, "user"))
+        cur.execute(
+            "SELECT * FROM users WHERE email = ? AND role = ? AND status = ?",
+            (email, "user", "active")
+        )
         user = cur.fetchone()
         con.close()
         if user and bcrypt.checkpw(password.encode('utf-8'), user['password']):
@@ -69,7 +72,10 @@ def login_admin_query(email, password):
     try:
         con = get_db_connect()
         cur = con.cursor()
-        cur.execute("SELECT * FROM users WHERE email = ? AND role = ?", (email, "admin"))
+        cur.execute(
+        "SELECT * FROM users WHERE email = ? AND role = ? AND status = ?",
+        (email, "admin", "active")
+  )
         admin = cur.fetchone()
         con.close()
 
@@ -207,6 +213,159 @@ def get_activity_by_id(activity_id):
         return False, "Activity not found."
     except Exception as exc:
         return False, f"Get activity failed: {exc}"
+
+
+# Admin - Manage User Functions
+
+def get_all_users_query():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+
+        cur.execute("""
+            SELECT 
+                users.id,
+                users.fullname,
+                users.username,
+                users.email,
+                users.role,
+                users.status,
+                users.created_at,
+                COUNT(activities.id) AS total_activities
+            FROM users
+            LEFT JOIN activities ON users.id = activities.user_id
+            GROUP BY users.id
+            ORDER BY users.id ASC
+        """)
+
+        users = cur.fetchall()
+        con.close()
+        return True, users
+
+    except Exception as exc:
+        return False, f"Failed to retrieve users: {exc}"
+
+
+def get_user_detail_query(user_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+
+        cur.execute("""
+            SELECT
+                users.id,
+                users.fullname,
+                users.username,
+                users.email,
+                users.role,
+                users.status,
+                users.created_at,
+                users.updated_at,
+                COUNT(activities.id) AS total_activities
+            FROM users
+            LEFT JOIN activities ON users.id = activities.user_id
+            WHERE users.id = ?
+            GROUP BY users.id
+        """, (user_id,))
+
+        user = cur.fetchone()
+        con.close()
+
+        if user:
+            return True, user
+
+        return False, "User not found."
+
+    except Exception as exc:
+        return False, f"Failed to retrieve user detail: {exc}"
+
+
+def update_user_admin_query(user_id, fullname, username, email, role, status):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+
+        # Check email duplication
+        cur.execute(
+            "SELECT id FROM users WHERE email = ? AND id != ?",
+            (email, user_id)
+        )
+
+        if cur.fetchone():
+            con.close()
+            return False, "Email is already used by another account."
+
+        cur.execute("""
+            UPDATE users
+            SET fullname = ?,
+                username = ?,
+                email = ?,
+                role = ?,
+                status = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        """, (fullname, username, email, role, status, user_id))
+
+        if cur.rowcount == 0:
+            con.close()
+            return False, "User not found."
+
+        con.commit()
+        con.close()
+
+        return True, "User updated successfully."
+
+    except Exception as exc:
+        return False, f"Update user failed: {exc}"
+
+
+def delete_user_admin_query(user_id):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+
+        # Get all activity IDs belonging to this user
+        cur.execute(
+            "SELECT id FROM activities WHERE user_id = ?",
+            (user_id,)
+        )
+
+        activities = cur.fetchall()
+
+        # Delete related chat history first
+        for activity in activities:
+            cur.execute(
+                "DELETE FROM chat_history WHERE activity_id = ?",
+                (activity['id'],)
+            )
+
+        # Delete activities
+        cur.execute(
+            "DELETE FROM activities WHERE user_id = ?",
+            (user_id,)
+        )
+
+        # Delete user
+        cur.execute(
+            "DELETE FROM users WHERE id = ?",
+            (user_id,)
+        )
+
+        if cur.rowcount == 0:
+            con.rollback()
+            con.close()
+            return False, "User not found."
+
+        con.commit()
+        con.close()
+
+        return True, "User deleted successfully."
+
+    except Exception as exc:
+        con.rollback()
+        con.close()
+        return False, f"Delete user failed: {exc}"
+
 
 if __name__ == "__main__":
     init_db()
