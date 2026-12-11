@@ -1,4 +1,3 @@
-
 import os
 import textwrap
 
@@ -14,7 +13,7 @@ BANNER = r"""
 
 
 def paint(text, *styles):
-    """Dipertahankan supaya kode lama tetap jalan, tapi tidak lagi memberi warna."""
+    """Maintaned so that the old code continues the work, but the appearance did not give the color."""
     return str(text)
 
 

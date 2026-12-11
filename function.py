@@ -123,7 +123,7 @@ def homepage(user):
 
         screen(f"Hello, {user['fullname']}!", "CatatBot Main Menu")
         menu_item("1", "Home", "Activity summary, rank, and quick access")
-        menu_item("2", " Chat", "Tampilan Chatbot")
+        menu_item("2", " Chat", "Chatbot Appearance")
         menu_item("3", "Activity History", "View activity history")
         menu_item("4", "Rank System", "View leaderboard and levels")
         menu_item("5", notif_label, "View notification history")
