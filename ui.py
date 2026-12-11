@@ -78,7 +78,7 @@ def table(headers, rows, widths):
     print(edge("├", "┼", "┤"))
     if not rows:
         total = sum(w + 2 for w in widths) + len(widths) - 1
-        print("│" + "Tidak ada data".ljust(total) + "│")
+        print("│" + "No data".ljust(total) + "│")
     for row in rows:
         print("│" + "│".join(" " + _cell(c, w) + " " for c, w in zip(row, widths)) + "│")
     print(edge("└", "┴", "┘"))
@@ -122,5 +122,5 @@ def show_info(msg):
     print(msg)
 
 
-def pause(msg="Tekan Enter untuk melanjutkan..."):
+def pause(msg="Press Enter to continue..."):
     input("\n" + msg)

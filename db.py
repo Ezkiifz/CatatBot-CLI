@@ -105,25 +105,6 @@ def login_admin_query(email, password):
     except Exception as exc:
         return False, f"Login Failed {exc}" 
 
-def forgot_pass_query(new_password, email):
-    try:
-        con = get_db_connect()
-        cur = con.cursor()
-        user_forgot = cur.execute(
-        "SELECT id FROM users WHERE email = ?",(email,)
-        ).fetchone()
-        if not user_forgot or not bcrypt.checkpw(new_password.encode('utf-8'), user_forgot['password']):
-            return False, "User not found or password is incorrect."
-        cur.execute(
-            "UPDATE users SET password = ? WHERE email = ?",
-            (new_password, email)
-        )
-        con.commit()
-        con.close()
-        return True, "Password updated successfully. Please log in again."
-    except Exception as exc:
-        return False, f"Update password failed, {exc}"
-
 def get_user_by_id(user_id):
     try:
         con = get_db_connect()
@@ -233,7 +214,6 @@ def get_activity_by_id(activity_id):
     except Exception as exc:
         return False, f"Get activity failed: {exc}"
 
-
 # Admin - Manage User Functions
 
 def get_all_users_query():
@@ -263,7 +243,6 @@ def get_all_users_query():
 
     except Exception as exc:
         return False, f"Failed to retrieve users: {exc}"
-
 
 def get_user_detail_query(user_id):
     try:
@@ -297,7 +276,6 @@ def get_user_detail_query(user_id):
 
     except Exception as exc:
         return False, f"Failed to retrieve user detail: {exc}"
-
 
 def update_user_admin_query(user_id, fullname, username, email, role, status):
     try:
@@ -336,7 +314,6 @@ def update_user_admin_query(user_id, fullname, username, email, role, status):
 
     except Exception as exc:
         return False, f"Update user failed: {exc}"
-
 
 def delete_user_admin_query(user_id):
     try:
@@ -401,7 +378,6 @@ def init_notification_table():
     con.commit()
     con.close()
 
-
 # ---------------------- ADMIN ----------------------
 
 def get_notification_stats_query():
@@ -411,7 +387,7 @@ def get_notification_stats_query():
         cur = con.cursor()
         cur.execute("""
             SELECT COUNT(*) AS total_users,
-                   COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active_users
+            COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active_users
             FROM users WHERE role = 'user'
         """)
         stats = cur.fetchone()
@@ -422,7 +398,6 @@ def get_notification_stats_query():
 
 
 def search_users_for_notification_query(keyword=""):
-    """Daftar pengguna (nama, email, status) dengan pencarian."""
     try:
         con = get_db_connect()
         cur = con.cursor()
@@ -431,9 +406,15 @@ def search_users_for_notification_query(keyword=""):
             SELECT id, fullname, username, email, status
             FROM users
             WHERE role = 'user'
-              AND (fullname LIKE ? OR username LIKE ? OR email LIKE ?)
+            AND (fullname LIKE ? OR username LIKE ? OR email LIKE ?)
             ORDER BY id ASC
         """, (like, like, like))
+        users = cur.fetchall()
+        con.close()
+        return True, users
+    except Exception as exc:
+        return False, f"Failed to search users: {exc}"
+
 def get_all_users_rankings():
     try:
         con = get_db_connect()
@@ -473,7 +454,6 @@ def send_notification_query(sent_by, title, message, category, user_id=None):
         return True, f"Notification sent to {len(targets)} user(s)."
     except Exception as exc:
         return False, f"Send notification failed: {exc}"
-        return False, f"Get users failed: {exc}"
 
 def get_all_activities():
     try:
@@ -490,7 +470,7 @@ def get_all_activities():
 # ---------------------- USER ----------------------
 
 def get_user_notifications_query(user_id, keyword="", category=None, status=None,
-                                 date_from=None, date_to=None, limit=5, offset=0):
+    date_from=None, date_to=None, limit=5, offset=0):
     """Return (True, (rows, total)). status: None | 'read' | 'unread'. Tanggal: 'YYYY-MM-DD'."""
     try:
         con = get_db_connect()
@@ -562,30 +542,6 @@ def get_notification_detail_query(notification_id, user_id):
         return True, notif
     except Exception as exc:
         return False, f"Get notification detail failed: {exc}"
-
-
-def get_all_users_rankings():
-    try:
-        con = get_db_connect()
-        cur = con.cursor()
-        cur.execute("SELECT id, username FROM users WHERE role = 'user' AND status = 'active'")
-        users = cur.fetchall()
-        con.close()
-        return True, users
-    except Exception as exc:
-        return False, f"Get users for rankings failed: {exc}"
-
-
-def get_all_activities():
-    try:
-        con = get_db_connect()
-        cur = con.cursor()
-        cur.execute("SELECT id, user_id FROM activities")
-        activities = cur.fetchall()
-        con.close()
-        return True, activities
-    except Exception as exc:
-        return False, f"Get activities failed: {exc}"
     
 if __name__ == "__main__":
     init_db()

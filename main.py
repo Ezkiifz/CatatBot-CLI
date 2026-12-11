@@ -1,27 +1,25 @@
 import sys
 from function import register, login
-from ui import (clear_screen, banner, header, card, menu_item, divider,
-                paint, show_error, show_info, pause)
-
+from ui import (clear_screen, banner, header, card, menu_item, divider, show_error, show_info, pause)
 
 def tampilkan_menu_utama():
     clear_screen()
     banner()
-    print("Satu tempat untuk semua catatanmu.")
-    print("Simpan aktivitas, capai target, dan raih levelmu.")
+    print("One place for all your notes.")
+    print("Save activities, reach targets, and level up.")
     print()
-    card("Ide besar, langkah kecil.", [
-        "Catat aktivitas harianmu",
-        "Lihat riwayat dan statistikmu",
-        "Raih peringkat dan naik level",
+    card("big ideas, small steps.", [
+        "Log your daily activities",
+        "View your history and statistics",
+        "Climb the leaderboard and level up",
     ])
     print()
     divider()
-    print("MENU UTAMA")
+    print("Main Menu")
     print()
-    menu_item("1", "Login", "Masuk ke akunmu")
+    menu_item("1", "Login", "Sign in to your account")
     menu_item("2", "Register", "Buat akun baru")
-    menu_item("3", "Exit", "Keluar dari aplikasi")
+    menu_item("3", "Exit", "Exit the application")
     divider()
     
 # Main application loop
@@ -32,17 +30,17 @@ if __name__ == "__main__":
         if pesan_error:
             show_error(pesan_error)
             pesan_error = ""
-        choice = input("\n  Pilih menu (1/2/3): ").strip()
+        choice = input("\n  Choose menu (1/2/3): ").strip()
 
         if choice == "1":
             login()
-            pause("Tekan Enter untuk kembali ke menu utama...")
+            pause("Press Enter to return to main menu...")
         elif choice == "2":
             register()
-            pause("Tekan Enter untuk kembali ke menu utama...")
+            pause("Press Enter to return to main menu...")
         elif choice == "3":
             print()
-            show_info("Terima kasih sudah memakai CatatBot. Sampai jumpa!")
+            show_info("Thank you for using CatatBot. Goodbye!")
             sys.exit()
         else:
-            pesan_error = "Pilihan tidak valid. Masukkan angka 1, 2, atau 3."
+            pesan_error = "Invalid choice. Enter 1, 2, or 3."
