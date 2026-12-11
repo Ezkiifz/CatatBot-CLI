@@ -21,7 +21,7 @@ load_dotenv()
 
 MIN_PASSWORD = 10
 LEVELS = [(3000, "Gold"), (1000, "Silver"), (0, "Bronze")]
-CATEGORY_LABEL = {"announcement": "Pemberitahuan", "reminder": "Pengingat"}
+CATEGORY_LABEL = {"announcement": "Announcement", "reminder": "Reminder"}
 PER_PAGE = 5
 
 def get_level(xp):
@@ -87,7 +87,7 @@ def register():
     email = ask("Email")
 
     while True:
-        show_info(f"(Minimal {MIN_PASSWORD} karakter)")
+        show_info(f"(Minimum password is {MIN_PASSWORD} character)")
         password = input_password(f"{'Password'.ljust(18)}: ").strip()
         ok, msg = password_validation(password)
         if not ok:
@@ -121,9 +121,9 @@ def homepage(user):
         unread = notif[1] if ok_n else 0
         notif_label = f"Notifications ({unread} new)" if unread else "Notifications"
 
-        screen(f"Halo, {user['fullname']}!", "Menu utama CatatBot")
+        screen(f"Hello, {user['fullname']}!", "CatatBot Main Menu")
         menu_item("1", "Home", "Activity summary, rank, and quick access")
-        menu_item("2", "Mulai Chat", "Tampilan Chatbot")
+        menu_item("2", " Chat", "Tampilan Chatbot")
         menu_item("3", "Activity History", "View activity history")
         menu_item("4", "Rank System", "View leaderboard and levels")
         menu_item("5", notif_label, "View notification history")
@@ -132,7 +132,7 @@ def homepage(user):
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nPilih menu (1-7): ").strip()
+        choice = input("\nChoose menu (1-7): ").strip()
 
         if choice == "1":
             user_home(user)
@@ -221,7 +221,7 @@ def user_home(user):
             show_error(pesan)
             pesan = ""
 
-        choice = input("\nPilih bagian (0-4): ").strip()
+        choice = input("\nChoose a part (0-4): ").strip()
 
         if choice == "1":
             chatbot_feat(user)
@@ -263,7 +263,7 @@ def profile_menu(person, title, back_label):
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nPilih menu (1-3): ").strip()
+        choice = input("\nChoose menu (1-3): ").strip()
 
         if choice == "1":
             person = edit_profile(person)
@@ -403,11 +403,11 @@ def history_activities(user):
         if pesan:
             show_error(pesan)
             pesan = ""
-        pilihan = input("\nEnter number to view details (or Enter to go back): ").strip()
-        if pilihan == "":
+        Choosean = input("\nEnter number to view details (or Enter to go back): ").strip()
+        if Choosean == "":
             return
-        if pilihan.isdigit() and 1 <= int(pilihan) <= len(activities):
-            detail_activity(activities[int(pilihan) - 1]['id'])
+        if Choosean.isdigit() and 1 <= int(Choosean) <= len(activities):
+            detail_activity(activities[int(Choosean) - 1]['id'])
         else:
             pesan = "Invalid activity number."
 
@@ -528,7 +528,7 @@ def notification_history(user):
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nPilih: ").strip().lower()
+        choice = input("\nChoose: ").strip().lower()
 
         if choice == "n":
             if page < total_pages:
@@ -597,7 +597,7 @@ def _row_val(row, key, default=None):
 # ============================================================
 # Admin: Beranda (Konten Utama & Akses Cepat)
 # ============================================================
-def beranda_admin(admin):
+def admin_dashboard(admin):
     pesan = ""
     while True:
         ok_stats, stats = get_notification_stats_query()
@@ -678,7 +678,7 @@ def beranda_admin(admin):
             show_error(pesan)
             pesan = ""
 
-        choice = input("\nPilih bagian (0-3): ").strip()
+        choice = input("\nChoose a part (0-3): ").strip()
 
         if choice == "1":
             manage_user_data_page(_row_val(admin, 'id'))
@@ -728,10 +728,10 @@ def dashboard(admin):
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nPilih menu (1-5): ").strip()
+        choice = input("\nChoose Menu (1-5): ").strip()
 
         if choice == "1":
-            beranda_admin(admin)
+            admin_dashboard(admin)
         elif choice == "2":
             manage_user_data_page(admin['id'])
         elif choice == "3":
@@ -769,7 +769,7 @@ def manage_user_data_page(admin_id=None):
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nPilih menu (1-4): ").strip()
+        choice = input("\nChoose menu (1-4): ").strip()
 
         if choice in ("1", "2", "3"):
             try:
@@ -804,7 +804,7 @@ def view_user_detail(user_id):
         f"Username       : {user['username']}",
         f"Email          : {user['email']}",
         f"Role           : {user['role']}",
-        f"Status Akun    : {user['status']}",
+        f"Status         : {user['status']}",
         f"Total Notes    : {user['total_activities']}",
         f"Dibuat         : {user['created_at']}",
         f"Diperbarui     : {user['updated_at']}",
@@ -919,12 +919,12 @@ def manage_notifications_page(admin_id):
         menu_item("1", "Add Notification", "Send to all active users")
         menu_item("2", "Personal Notification", "Send to a single user")
         menu_item("3", "Search User")
-        menu_item("4", "Reset Pencarian")
+        menu_item("4", "Search Reset")
         menu_item("5", "Back to Previous Menu")
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nPilih menu (1-5): ").strip()
+        choice = input("\nChoose menu (1-5): ").strip()
 
         if choice == "1":
             add_notification_form(admin_id)
@@ -942,8 +942,8 @@ def manage_notifications_page(admin_id):
 
 def compose_notification():
     print("\nKategori:")
-    print("  1. Pemberitahuan")
-    print("  2. Pengingat")
+    print("  1. Announcement")
+    print("  2. Reminder")
     cat_choice = ask("Choose (1/2)")
     if cat_choice == "1":
         category = "announcement"
