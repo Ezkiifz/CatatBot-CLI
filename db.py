@@ -36,6 +36,25 @@ def init_db():
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (activity_id) REFERENCES activities (id)
                 )''')
+    cur.execute('''CREATE TABLE IF NOT EXISTS chat_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    activity_id INTEGER NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (activity_id) REFERENCES activities (id)
+                )''')
+    cur.execute('''CREATE TABLE IF NOT EXISTS notifications (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    category TEXT NOT NULL DEFAULT 'announcement'
+                        CHECK (category IN ('announcement', 'reminder')),
+                    is_read INTEGER NOT NULL DEFAULT 0,
+                    sent_by INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users (id),
+                    FOREIGN KEY (sent_by) REFERENCES users (id)
+                )''')
     con.commit()
     con.close()
 
@@ -362,6 +381,59 @@ def delete_user_admin_query(user_id):
         con.close()
         return False, f"Delete user failed: {exc}"
 
+def init_notification_table():
+    """Panggil fungsi ini di dalam init_db() sebelum con.close(), atau jalankan sekali."""
+    con = get_db_connect()
+    cur = con.cursor()
+    cur.execute('''CREATE TABLE IF NOT EXISTS notifications (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    category TEXT NOT NULL DEFAULT 'announcement'
+                        CHECK (category IN ('announcement', 'reminder')),
+                    is_read INTEGER NOT NULL DEFAULT 0,
+                    sent_by INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users (id),
+                    FOREIGN KEY (sent_by) REFERENCES users (id)
+                )''')
+    con.commit()
+    con.close()
+
+
+# ---------------------- ADMIN ----------------------
+
+def get_notification_stats_query():
+    """Total user dan user aktif (kartu statistik di halaman Kelola Notifikasi)."""
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("""
+            SELECT COUNT(*) AS total_users,
+                   COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active_users
+            FROM users WHERE role = 'user'
+        """)
+        stats = cur.fetchone()
+        con.close()
+        return True, stats
+    except Exception as exc:
+        return False, f"Failed to get stats: {exc}"
+
+
+def search_users_for_notification_query(keyword=""):
+    """Daftar pengguna (nama, email, status) dengan pencarian."""
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        like = f"%{keyword}%"
+        cur.execute("""
+            SELECT id, fullname, username, email, status
+            FROM users
+            WHERE role = 'user'
+              AND (fullname LIKE ? OR username LIKE ? OR email LIKE ?)
+            ORDER BY id ASC
+        """, (like, like, like))
 def get_all_users_rankings():
     try:
         con = get_db_connect()
@@ -371,6 +443,36 @@ def get_all_users_rankings():
         con.close()
         return True, users
     except Exception as exc:
+        return False, f"Failed to search users: {exc}"
+
+
+def send_notification_query(sent_by, title, message, category, user_id=None):
+    """user_id=None -> broadcast ke semua user aktif, selain itu -> personal."""
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+
+        if user_id is None:
+            cur.execute("SELECT id FROM users WHERE role = 'user' AND status = 'active'")
+            targets = [row['id'] for row in cur.fetchall()]
+        else:
+            cur.execute("SELECT id FROM users WHERE id = ? AND role = 'user'", (user_id,))
+            row = cur.fetchone()
+            targets = [row['id']] if row else []
+
+        if not targets:
+            con.close()
+            return False, "No recipient found."
+
+        cur.executemany(
+            "INSERT INTO notifications (user_id, title, message, category, sent_by) VALUES (?, ?, ?, ?, ?)",
+            [(uid, title, message, category, sent_by) for uid in targets]
+        )
+        con.commit()
+        con.close()
+        return True, f"Notification sent to {len(targets)} user(s)."
+    except Exception as exc:
+        return False, f"Send notification failed: {exc}"
         return False, f"Get users failed: {exc}"
 
 def get_all_activities():
@@ -384,6 +486,107 @@ def get_all_activities():
     except Exception as exc:
         return False, f"Get activities failed: {exc}"
 
+
+# ---------------------- USER ----------------------
+
+def get_user_notifications_query(user_id, keyword="", category=None, status=None,
+                                 date_from=None, date_to=None, limit=5, offset=0):
+    """Return (True, (rows, total)). status: None | 'read' | 'unread'. Tanggal: 'YYYY-MM-DD'."""
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+
+        where = ["user_id = ?"]
+        params = [user_id]
+
+        if keyword:
+            where.append("(title LIKE ? OR message LIKE ?)")
+            params += [f"%{keyword}%", f"%{keyword}%"]
+        if category:
+            where.append("category = ?")
+            params.append(category)
+        if status == "read":
+            where.append("is_read = 1")
+        elif status == "unread":
+            where.append("is_read = 0")
+        if date_from:
+            where.append("date(created_at) >= date(?)")
+            params.append(date_from)
+        if date_to:
+            where.append("date(created_at) <= date(?)")
+            params.append(date_to)
+
+        where_sql = " AND ".join(where)
+
+        cur.execute(f"SELECT COUNT(*) AS total FROM notifications WHERE {where_sql}", params)
+        total = cur.fetchone()['total']
+
+        cur.execute(
+            f"SELECT * FROM notifications WHERE {where_sql} "
+            f"ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+            params + [limit, offset]
+        )
+        rows = cur.fetchall()
+        con.close()
+        return True, (rows, total)
+    except Exception as exc:
+        return False, f"Get notifications failed: {exc}"
+
+
+def count_user_notifications_query(user_id):
+    """Total notifikasi yang diterima (kartu 'Total notifikasi yang diterima')."""
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT COUNT(*) AS total FROM notifications WHERE user_id = ?", (user_id,))
+        total = cur.fetchone()['total']
+        con.close()
+        return True, total
+    except Exception as exc:
+        return False, f"Count notifications failed: {exc}"
+
+
+def get_notification_detail_query(notification_id, user_id):
+    """Ambil detail dan tandai sudah dibaca. user_id dicek supaya user tidak bisa buka notif orang lain."""
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT * FROM notifications WHERE id = ? AND user_id = ?", (notification_id, user_id))
+        notif = cur.fetchone()
+        if not notif:
+            con.close()
+            return False, "Notification not found."
+        cur.execute("UPDATE notifications SET is_read = 1 WHERE id = ?", (notification_id,))
+        con.commit()
+        con.close()
+        return True, notif
+    except Exception as exc:
+        return False, f"Get notification detail failed: {exc}"
+
+
+def get_all_users_rankings():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT id, username FROM users WHERE role = 'user' AND status = 'active'")
+        users = cur.fetchall()
+        con.close()
+        return True, users
+    except Exception as exc:
+        return False, f"Get users for rankings failed: {exc}"
+
+
+def get_all_activities():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT id, user_id FROM activities")
+        activities = cur.fetchall()
+        con.close()
+        return True, activities
+    except Exception as exc:
+        return False, f"Get activities failed: {exc}"
+    
 if __name__ == "__main__":
     init_db()
     print("Database initialized successfully.")
