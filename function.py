@@ -29,8 +29,7 @@ def get_level(xp):
     for min_xp, name in LEVELS:
         if xp >= min_xp:
             return name
-
-
+          
 # ============================================================
 # Authentication
 # ============================================================
@@ -131,6 +130,8 @@ def logout():
 # ============================================================
 def navbar(user):
     pesan = ""
+# Client-side functions for user interaction and application flow
+def homepage(user):
     while True:
         ok_n, notif = get_user_notifications_query(user['id'], status="unread", limit=1)
         unread = notif[1] if ok_n else 0
@@ -166,7 +167,6 @@ def navbar(user):
             break
         else:
             pesan = "Pilihan tidak valid. Masukkan angka 1-7."
-
 
 # ============================================================
 # User: Beranda (Konten Utama & Pintasan Bagian)
@@ -290,6 +290,10 @@ def profile_menu(person, title, back_label):
         else:
             pesan = "Pilihan tidak valid."
 
+            print("\nYou have entered the number incorrectly.")
+            retry = str(input("Try Again? (y/n): ")).strip().lower()
+            if retry == "y" or retry == "yes":
+                continue
 
 def user_profile(user):
     '''Manage user profile, allowing them to view and edit their information.'''
@@ -397,6 +401,93 @@ def chatbot_feat(user):
             pause()
             break
 
+            print(f"\nCatatBot: Failed to get response from API. Status code: {res.status_code}")
+            print(res.text)
+
+def history_activities(user):
+    while True:
+        user_id = user['id']
+        ok, activities = get_user_activities(user_id)
+        if not ok:
+            print(f"\nFailed to retrieve activities: {activities}")
+            return
+        print("\n=====================================================================================")
+        print("============================== History Activities =================================")
+        print("=====================================================================================")
+        print("No. | Description | Duration | Time Recorded | Action")
+        print("-------------------------------------------------------------------------------------")
+        for i, activity in enumerate(activities, start=1):
+            print(f"{i}.  | {activity['description']} | {activity['duration']} | {activity['created_at']} | [Detail]")
+        print("=====================================================================================")
+        input_detail = input("\nDo you want to see the detail of an activity? (y/n): ").strip().lower()
+        if input_detail == "y" or input_detail == "yes":
+            activity_number = int(input("Enter the activity number: ").strip())
+            if 1 <= activity_number <= len(activities):
+                selected_activity = activities[activity_number - 1]
+                detail_activity(selected_activity['id'])
+            else:
+                print("Invalid activity number.")
+                input_again = str(input("Try Again? (y/n): ")).strip().lower()
+                if input_again == "y" or input_again == "yes":
+                    continue
+                else:
+                    break
+        else:
+            break
+            
+def detail_activity(activity_id):
+    while True:
+        ok, activity = get_activity_by_id(activity_id)
+        if not ok:
+            print(f"\nFailed to retrieve activity details: {activity}")
+            return
+        print("\n============================== Activity Detail =================================")
+        print("=====================================================================================")
+        print(f"Description : {activity['description']}")
+        print(f"Duration    : {activity['duration']}")
+        print(f"Time Recorded: {activity['created_at']}")
+        print("=====================================================================================")
+        back = str(input("\nBack to History Activities? (y/n): ")).strip().lower()
+        if back == "y" or back == "yes":
+            break
+
+def rankings():
+    ok_u, users = get_all_users_rankings()
+    ok_a, activities = get_all_activities()
+    if not ok_u or not ok_a:
+        print("\nFailed to load ranking data.")
+        return
+
+    count = {}   
+    names = {}   
+    for u in users:
+        count[u['id']] = 0
+        names[u['id']] = u['username']
+
+    for a in activities:
+        if a['user_id'] in count:
+            count[a['user_id']] += 10
+
+    urutan = sorted(count, key=count.get, reverse=True)
+
+    print("\n================ RANKINGS ================")
+    print("Rank | Username | Total Points")
+    for i, uid in enumerate(urutan, start=1):
+        print(f"{i}. | {names[uid]} | {count[uid]} XP")
+    input("\nPress Enter to go back...")
+
+# Authentication 
+def logout():
+    print("\nLogout succesfull. Return to main menu....\n")
+    return None
+    
+def forgot_password():
+    email        = input("Input your email address  : ").strip()
+    new_password = input_password("Input new password      : ").strip()
+    success, msg = forgot_pass_query(new_password, email)
+    print(msg)
+    if success:
+        login()
 
 # ============================================================
 # User: History Activities
@@ -475,14 +566,20 @@ def rankings(user):
     else:
         print("\nLevel maksimum tercapai!")
 
-    def baris(rank, uid):
-        xp = notes[uid] * 10
-        nama = names[uid] + (" (Kamu)" if uid == my_id else "")
-        return [str(rank), nama, str(notes[uid]), f"{xp} XP", get_level(xp)]
+def baris(rank, uid):
+    xp = notes[uid] * 10
+    nama = names[uid] + (" (Kamu)" if uid == my_id else "")
+    return [str(rank), nama, str(notes[uid]), f"{xp} XP", get_level(xp)]
 
-    rows = [baris(i, uid) for i, uid in enumerate(urutan[:10], start=1)]
-    if my_pos and my_pos > 10:
-        rows.append(baris(my_pos, my_id))
+rows = [baris(i, uid) for i, uid in enumerate(urutan[:10], start=1)]
+if my_pos and my_pos > 10:
+    rows.append(baris(my_pos, my_id))
+        
+# User Registration
+def register():
+    fullname = input("Input your name            : ").strip()
+    username = input("Input your username        : ").strip()
+    email    = input("Input your email address   : ").strip()
 
     print("\nPapan Peringkat")
     table(["Rank", "Pengguna", "Catatan", "XP", "Level"], rows, [4, 20, 8, 10, 8])
@@ -729,6 +826,7 @@ def all_activities_admin_view(all_activities, user_map):
 # ============================================================
 # Admin: Dashboard / Navbar Utama Admin
 # ============================================================
+# Admin dashboard and profile management functions
 def dashboard(admin):
     pesan = ""
     while True:
@@ -986,10 +1084,30 @@ def add_notification_form(admin_id):
     if confirm("Kirim notifikasi?"):
         success, msg = send_notification_query(admin_id, title, message, category)
         (show_success if success else show_error)(msg)
+    print("\n================================")
+    print("          CONFIRM CHANGES       ")
+    print("================================")
+    print(f"Fullname : {fullname}")
+    print(f"Username : {username}")
+    print(f"Email    : {email}")
+    print(f"Role     : {role}")
+    print(f"Status   : {status}")
+
+    confirm = input("\nSave changes? (y/n): ").strip().lower()
+
+    if confirm == "y" or confirm == "yes":
+        success, message = update_user_admin_query(
+            user_id,
+            fullname,
+            username,
+            email,
+            role,
+            status
+        )
+        print(f"\n{message}")
     else:
         show_info("Dibatalkan.")
     pause()
-
 
 def personal_notification_form(admin_id):
     screen("Notifikasi Personal", "Kirim notifikasi ke satu pengguna")
@@ -999,6 +1117,8 @@ def personal_notification_form(admin_id):
         show_error("ID user tidak valid.")
         pause()
         return
+def delete_user_data(user_id):
+    success, user = get_user_detail_query(user_id)
 
     ok, users = search_users_for_notification_query("")
     target = None
@@ -1027,3 +1147,4 @@ def personal_notification_form(admin_id):
     else:
         show_info("Dibatalkan.")
     pause()
+        print("\nDelete cancelled.")

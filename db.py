@@ -94,7 +94,7 @@ def login_admin_query(email, password):
         cur.execute(
         "SELECT * FROM users WHERE email = ? AND role = ? AND status = ?",
         (email, "admin", "active")
-  )
+)
         admin = cur.fetchone()
         con.close()
 
@@ -343,7 +343,6 @@ def delete_user_admin_query(user_id):
         con = get_db_connect()
         cur = con.cursor()
 
-        # Get all activity IDs belonging to this user
         cur.execute(
             "SELECT id FROM activities WHERE user_id = ?",
             (user_id,)
@@ -351,20 +350,17 @@ def delete_user_admin_query(user_id):
 
         activities = cur.fetchall()
 
-        # Delete related chat history first
         for activity in activities:
             cur.execute(
                 "DELETE FROM chat_history WHERE activity_id = ?",
                 (activity['id'],)
             )
 
-        # Delete activities
         cur.execute(
             "DELETE FROM activities WHERE user_id = ?",
             (user_id,)
         )
 
-        # Delete user
         cur.execute(
             "DELETE FROM users WHERE id = ?",
             (user_id,)
@@ -438,6 +434,11 @@ def search_users_for_notification_query(keyword=""):
               AND (fullname LIKE ? OR username LIKE ? OR email LIKE ?)
             ORDER BY id ASC
         """, (like, like, like))
+def get_all_users_rankings():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT id, fullname, username, email, status FROM users WHERE role = ?", ("user",))
         users = cur.fetchall()
         con.close()
         return True, users
@@ -472,6 +473,18 @@ def send_notification_query(sent_by, title, message, category, user_id=None):
         return True, f"Notification sent to {len(targets)} user(s)."
     except Exception as exc:
         return False, f"Send notification failed: {exc}"
+        return False, f"Get users failed: {exc}"
+
+def get_all_activities():
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        cur.execute("SELECT user_id FROM activities")
+        rows = cur.fetchall()
+        con.close()
+        return True, rows
+    except Exception as exc:
+        return False, f"Get activities failed: {exc}"
 
 
 # ---------------------- USER ----------------------
@@ -577,4 +590,5 @@ def get_all_activities():
 if __name__ == "__main__":
     init_db()
     print("Database initialized successfully.")
+
 
