@@ -18,7 +18,7 @@ def tampilkan_menu_utama():
     print("Main Menu")
     print()
     menu_item("1", "Login", "Sign in to your account")
-    menu_item("2", "Register", "Buat akun baru")
+    menu_item("2", "Register", "Create New Account")
     menu_item("3", "Exit", "Exit the application")
     divider()
     
