@@ -1,5 +1,5 @@
 import sys
-from function import register, login
+from pages import register, login
 from ui import (clear_screen, banner, header, card, menu_item, divider, show_error, show_info, pause)
 
 def tampilkan_menu_utama():

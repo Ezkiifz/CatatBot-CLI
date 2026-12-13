@@ -1,4 +1,5 @@
 from db import (
+    search_user_activities,
     get_activity_by_id, register_query, login_query,
     login_admin_query, get_user_by_id, update_profile_query, change_password_query,
     chat_activity_query, get_user_activities, log_chat_history,
@@ -6,7 +7,7 @@ from db import (
     delete_user_admin_query, get_notification_stats_query,
     search_users_for_notification_query, send_notification_query,
     get_user_notifications_query, count_user_notifications_query,
-    get_notification_detail_query, get_all_users_rankings, get_all_activities, update_user_admin_query
+    get_notification_detail_query, get_all_users_rankings, get_all_activities, update_user_admin_query, search_all_users_query, search_user_activities
 )
 import msvcrt
 import os
@@ -123,7 +124,7 @@ def homepage(user):
 
         screen(f"Hello, {user['fullname']}!", "CatatBot Main Menu")
         menu_item("1", "Home", "Activity summary, rank, and quick access")
-        menu_item("2", " Chat", "Chatbot Appearance")
+        menu_item("2", "Chat", "Chatbot Appearance")
         menu_item("3", "Activity History", "View activity history")
         menu_item("4", "Rank System", "View leaderboard and levels")
         menu_item("5", notif_label, "View notification history")
@@ -160,7 +161,7 @@ def user_home(user):
     while True:
         ok_act, activities = get_user_activities(user['id'])
         activities = activities if ok_act else []
-        total_aktivitas = len(activities)
+        total_activities = len(activities)
 
         ok_n, notif = get_user_notifications_query(user['id'], status="unread", limit=1)
         unread = notif[1] if ok_n else 0
@@ -189,7 +190,7 @@ def user_home(user):
         screen(f"Hello, {user['fullname']}!", "Keep logging your activities today!")
 
         stat_cards([
-            ("TOTAL ACTIVITIES", total_aktivitas),
+            ("TOTAL ACTIVITIES", total_activities),
             ("YOUR RANK", my_rank_str),
             ("NOTIF BARU", unread)
         ], w=20)
@@ -306,7 +307,7 @@ def edit_profile(person):
 
 def change_password(person):
     while True:
-        screen("Ganti Password", f"Minimal {MIN_PASSWORD} karakter | kosongkan Old Password untuk batal")
+        screen("Change the password", f"Minimum of change password is {MIN_PASSWORD} characters | Leave the old password blank to cancel")
         old_password = input_password(f"{'Old Password'.ljust(18)}: ").strip()
         if old_password == "":
             return person
@@ -347,7 +348,7 @@ def chatbot_feat(user):
     model = "gemini-flash-lite-latest"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     if not API:
-        screen("Mulai Chat")
+        screen("Starting the chat")
         show_error("API key is not set. Please set API_KEY in .env.")
         pause()
         return
@@ -387,13 +388,13 @@ def chatbot_feat(user):
                     show_success("Your activity has been recorded! +10 XP")
             else:
                 show_error("Sorry, CatatBot could not reply. Please try again.")
-                if confirm("Coba lagi?"):
+                if confirm("Try again?"):
                     continue
             if confirm("Log another activity?"):
                 continue
             break
         elif res.status_code == 429:
-            show_error("Batas penggunaan API tercapai. Tunggu sebentar lalu coba lagi.")
+            show_error("API rate limit exceeded. Please wait a moment and try again.")
             pause()
             break
         else:
@@ -406,24 +407,63 @@ def chatbot_feat(user):
 # ============================================================
 def history_activities(user):
     pesan = ""
+    keyword = ""
+    page = 1
     while True:
-        ok, activities = get_user_activities(user['id'])
+        if keyword:
+            ok, activities = search_user_activities(user['id'], keyword)
+        else:
+            ok, activities = get_user_activities(user['id'])
         if not ok:
             show_error(f"Failed to load activities: {activities}")
             pause()
             return
+
+        total = len(activities)
+        total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+        page = max(1, min(page, total_pages))
+        start = (page - 1) * PER_PAGE
+        end = min(start + PER_PAGE, total)
+        page_activities = activities[start:end]
+
         screen("Activity History", "All notes you have created")
+        if keyword:
+            show_info(f"Search: {keyword}")
         rows = [[str(i), a['description'], a['duration'], str(a['created_at'])[:16]]
-                for i, a in enumerate(activities, start=1)]
+                for i, a in enumerate(page_activities, start=start + 1)]
         table(["No", "Description", "Duration", "Recorded At"], rows, [3, 30, 14, 16])
+        if total > 0:
+            show_info(f"Showing {start + 1}-{end} of {total}  |  Page {page}/{total_pages}")
+        if page < total_pages:
+            print("[N] Next Page  ", end="")
+        if page > 1:
+            print("[P] Previous Page  ", end="")
+        print("[S] Search  [R] Reset")
+
         if pesan:
             show_error(pesan)
             pesan = ""
-        Choosean = input("\nEnter number to view details (or Enter to go back): ").strip()
-        if Choosean == "":
+        choice = input("\nEnter number to view details (N/P/S/R, Enter to go back): ").strip().lower()
+        if choice == "":
             return
-        if Choosean.isdigit() and 1 <= int(Choosean) <= len(activities):
-            detail_activity(activities[int(Choosean) - 1]['id'])
+        elif choice == "n":
+            if page < total_pages:
+                page += 1
+            else:
+                pesan = "Already on the last page."
+        elif choice == "p":
+            if page > 1:
+                page -= 1
+            else:
+                pesan = "Already on the first page."
+        elif choice == "s":
+            keyword = ask("Search description")
+            page = 1
+        elif choice == "r":
+            keyword = ""
+            page = 1
+        elif choice.isdigit() and 1 <= int(choice) <= total:
+            detail_activity(activities[int(choice) - 1]['id'])
         else:
             pesan = "Invalid activity number."
 
@@ -436,9 +476,9 @@ def detail_activity(activity_id):
         return
     screen("Activity Details")
     card("Note", [
-        f"Deskripsi : {activity['description']}",
-        f"Duration  : {activity['duration']}",
-        f"Dicatat   : {activity['created_at']}",
+        f"Description : {activity['description']}",
+        f"Duration    : {activity['duration']}",
+        f"Recorded    : {activity['created_at']}",
     ], bullet="")
     pause("Press Enter to go back...")
 
@@ -622,7 +662,7 @@ def admin_dashboard(admin):
 
         ok_act, all_activities = get_all_activities()
         all_activities = list(all_activities) if ok_act and all_activities else []
-        total_aktivitas = len(all_activities)
+        total_activities = len(all_activities)
 
         ok_u, all_users = get_all_users_query()
         user_map = {
@@ -630,18 +670,13 @@ def admin_dashboard(admin):
             for u in (all_users or [])
         } if ok_u else {}
 
-       
-        
-
         screen(f"Hello, {_row_val(admin, 'fullname', 'Admin')}!", "Manage users and monitor CatatBot activity.")
 
         stat_cards([
             ("TOTAL USER", f"{total_users} akun"),
             ("USER AKTIF", f"{active_users}/{total_users}"),
-            ("TOTAL ACTIVITIES", total_aktivitas),
+            ("TOTAL ACTIVITIES", total_activities),
         ], w=20)
-
-        
 
         print("\n[ Recent Activities ]")
         terbaru = sorted(all_activities, key=lambda x: str(_row_val(x, 'created_at', '')), reverse=True)[:4]
@@ -740,6 +775,8 @@ def dashboard(admin):
 # Admin: Manage Users
 # ============================================================
 def manage_user_data_page(admin_id=None):
+    keyword = ""
+    page = 1
     pesan = ""
     while True:
         success, users = get_all_users_query()
@@ -747,22 +784,53 @@ def manage_user_data_page(admin_id=None):
             show_error(users)
             pause()
             return
+        search_ok, users = search_all_users_query(keyword)
+        if not search_ok:
+            show_error(users)
+            pause()
+            return
+
+        total = len(users)
+        total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+        page = max(1, min(page, total_pages))
+        start = (page - 1) * PER_PAGE
+        end = min(start + PER_PAGE, total)
+        page_users = users[start:end]
 
         screen("Manage Users", "Manage CatatBot user data")
         rows = [[str(u['id']), u['fullname'], u['username'], u['role'],
-        u['status'], str(u['total_activities'])] for u in users]
+        u['status'], str(u['total_activities'])] for u in page_users]
+        print("\nUser List" + (f"  (search: {keyword})" if keyword else ""))
         table(["ID", "Name", "Username", "Role", "Status", "Notes"], rows, [4, 16, 14, 7, 9, 7])
         print()
+        if total > 0:
+            show_info(f"Showing {start + 1}-{end} of {total}  |  Page {page}/{total_pages}")
+        print()
+        if page < total_pages:
+            menu_item("N", "Next Page")
+        if page > 1:
+            menu_item("P", "Previous Page")
         menu_item("1", "View User Details")
         menu_item("2", "Edit User")
         menu_item("3", "Delete User")
-        menu_item("4", "Back to Previous Menu")
+        menu_item("4", "Search User")
+        menu_item("5", "Search Reset")
+        menu_item("6", "Back to Previous Menu")
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nChoose menu (1-4): ").strip()
-
-        if choice in ("1", "2", "3"):
+        choice = input("\nChoose menu (1-6): ").strip().lower()
+        if choice == "n":
+            if page < total_pages:
+                page += 1
+            else:
+                pesan = "Already on the last page."
+        elif choice == "p":
+            if page > 1:
+                page -= 1
+            else:
+                pesan = "Already on the first page."
+        elif choice in ("1", "2", "3"):
             try:
                 user_id = int(ask("ID User"))
             except ValueError:
@@ -778,10 +846,15 @@ def manage_user_data_page(admin_id=None):
                 else:
                     delete_user_data(user_id)
         elif choice == "4":
+            keyword = ask("Name/username/email")
+            page = 1
+        elif choice == "5":
+            keyword = ""
+            page = 1
+        elif choice == "6":
             return
         else:
             pesan = "Invalid choice."
-
 
 def view_user_detail(user_id):
     success, user = get_user_detail_query(user_id)
@@ -888,6 +961,7 @@ def delete_user_data(user_id):
 # ============================================================
 def manage_notifications_page(admin_id):
     keyword = ""
+    page = 1
     pesan = ""
     while True:
         ok, stats = get_notification_stats_query()
@@ -901,12 +975,23 @@ def manage_notifications_page(admin_id):
             pause()
             return
 
+        total = len(users)
+        total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+        page = max(1, min(page, total_pages))
+        start = (page - 1) * PER_PAGE
+        end = min(start + PER_PAGE, total)
+        page_users = users[start:end]
+
         screen("Manage Notifications", "Send announcements and reminders to users")
         stat_cards([("TOTAL USER", stats['total_users']), ("USER AKTIF", stats['active_users'])])
         print("\nUser List" + (f"  (search: {keyword})" if keyword else ""))
-        rows = [[str(u['id']), u['fullname'], u['email'], u['status']] for u in users]
+        rows = [[str(u['id']), u['fullname'], u['email'], u['status']] for u in page_users]
         table(["ID", "User", "Email", "Status"], rows, [4, 18, 28, 9])
         print()
+        if page < total_pages:
+            menu_item("N", "Next Page")
+        if page > 1:
+            menu_item("P", "Previous Page")
         menu_item("1", "Add Notification", "Send to all active users")
         menu_item("2", "Personal Notification", "Send to a single user")
         menu_item("3", "Search User")
@@ -915,21 +1000,32 @@ def manage_notifications_page(admin_id):
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nChoose menu (1-5): ").strip()
+        choice = input("\nChoose menu (1-5): ").strip().lower()
 
-        if choice == "1":
+        if choice == "n":
+            if page < total_pages:
+                page += 1
+            else:
+                pesan = "Already on the last page."
+        elif choice == "p":
+            if page > 1:
+                page -= 1
+            else:
+                pesan = "Already on the first page."
+        elif choice == "1":
             add_notification_form(admin_id)
         elif choice == "2":
             personal_notification_form(admin_id)
         elif choice == "3":
             keyword = ask("Name/username/email")
+            page = 1
         elif choice == "4":
             keyword = ""
+            page = 1
         elif choice == "5":
             return
         else:
             pesan = "Invalid choice."
-
 
 def compose_notification():
     print("\nKategori:")

@@ -48,7 +48,7 @@ def init_db():
                     title TEXT NOT NULL,
                     message TEXT NOT NULL,
                     category TEXT NOT NULL DEFAULT 'announcement'
-                        CHECK (category IN ('announcement', 'reminder')),
+                    CHECK (category IN ('announcement', 'reminder')),
                     is_read INTEGER NOT NULL DEFAULT 0,
                     sent_by INTEGER,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -201,6 +201,23 @@ def get_user_activities(user_id):
     except Exception as exc:
         return False, f"Get user activities failed: {exc}"
 
+def search_user_activities(user_id, keyword):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        like = f"%{keyword}%"
+        cur.execute("""
+            SELECT id, description, duration, created_at
+            FROM activities
+            WHERE user_id = ? AND description LIKE ?
+            ORDER BY created_at DESC
+        """, (user_id, like))
+        activities = cur.fetchall()
+        con.close()
+        return True, activities
+    except Exception as exc:
+        return False, f"Failed to search activities: {exc}"
+
 def get_activity_by_id(activity_id):
     try:
         con = get_db_connect()
@@ -243,6 +260,32 @@ def get_all_users_query():
 
     except Exception as exc:
         return False, f"Failed to retrieve users: {exc}"
+
+def search_all_users_query(keyword=""):
+    try:
+        con = get_db_connect()
+        cur = con.cursor()
+        like = f"%{keyword}%"
+        cur.execute("""
+            SELECT 
+                users.id,
+                users.fullname,
+                users.username,
+                users.email,
+                users.role,
+                users.status,
+                COUNT(activities.id) AS total_activities
+            FROM users
+            LEFT JOIN activities ON users.id = activities.user_id
+            WHERE (users.fullname LIKE ? OR users.username LIKE ? OR users.email LIKE ?)
+            GROUP BY users.id
+            ORDER BY users.id ASC
+        """, (like, like, like))
+        users = cur.fetchall()
+        con.close()
+        return True, users
+    except Exception as exc:
+        return False, f"Failed to search users: {exc}"
 
 def get_user_detail_query(user_id):
     try:
@@ -359,7 +402,6 @@ def delete_user_admin_query(user_id):
         return False, f"Delete user failed: {exc}"
 
 def init_notification_table():
-    """Panggil fungsi ini di dalam init_db() sebelum con.close(), atau jalankan sekali."""
     con = get_db_connect()
     cur = con.cursor()
     cur.execute('''CREATE TABLE IF NOT EXISTS notifications (
@@ -381,7 +423,6 @@ def init_notification_table():
 # ---------------------- ADMIN ----------------------
 
 def get_notification_stats_query():
-    """Total user dan user aktif (kartu statistik di halaman Kelola Notifikasi)."""
     try:
         con = get_db_connect()
         cur = con.cursor()
@@ -395,7 +436,6 @@ def get_notification_stats_query():
         return True, stats
     except Exception as exc:
         return False, f"Failed to get stats: {exc}"
-
 
 def search_users_for_notification_query(keyword=""):
     try:
@@ -426,9 +466,7 @@ def get_all_users_rankings():
     except Exception as exc:
         return False, f"Failed to search users: {exc}"
 
-
 def send_notification_query(sent_by, title, message, category, user_id=None):
-    """user_id=None -> broadcast ke semua user aktif, selain itu -> personal."""
     try:
         con = get_db_connect()
         cur = con.cursor()
@@ -530,9 +568,7 @@ def get_user_notifications_query(user_id, keyword="", category=None, status=None
     except Exception as exc:
         return False, f"Get notifications failed: {exc}"
 
-
 def count_user_notifications_query(user_id):
-    """Total notifikasi yang diterima (kartu 'Total notifikasi yang diterima')."""
     try:
         con = get_db_connect()
         cur = con.cursor()
@@ -543,9 +579,7 @@ def count_user_notifications_query(user_id):
     except Exception as exc:
         return False, f"Count notifications failed: {exc}"
 
-
 def get_notification_detail_query(notification_id, user_id):
-    """Ambil detail dan tandai sudah dibaca. user_id dicek supaya user tidak bisa buka notif orang lain."""
     try:
         con = get_db_connect()
         cur = con.cursor()
