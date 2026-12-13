@@ -65,7 +65,7 @@ def login():
     if success_user and user_login:
         show_success(f"Welcome, {user_login['fullname']}!")
         pause("Press Enter to enter CatatBot...")
-        user_home(user_login)
+        homepage(user_login)
         return user_login
 
     success_admin, admin_login = login_admin_query(email, password)
@@ -305,22 +305,38 @@ def edit_profile(person):
 
 
 def change_password(person):
-    screen("Ganti Password", f"Minimal {MIN_PASSWORD} karakter")
-    old_password = input_password(f"{'Old Password'.ljust(18)}: ").strip()
-    new_password = input_password(f"{'New Password'.ljust(18)}: ").strip()
-    valid, msg_valid = password_validation(new_password)
-    if not valid:
-        show_error(msg_valid)
+    while True:
+        screen("Ganti Password", f"Minimal {MIN_PASSWORD} karakter | kosongkan Old Password untuk batal")
+        old_password = input_password(f"{'Old Password'.ljust(18)}: ").strip()
+        if old_password == "":
+            return person
+        new_password = input_password(f"{'New Password'.ljust(18)}: ").strip()
+        confirm_password = input_password(f"{'Confirm Password'.ljust(18)}: ").strip()
+
+        valid, msg_valid = password_validation(new_password)
+        if not valid:
+            show_error(msg_valid)
+            pause()
+            continue
+
+        if new_password != confirm_password:
+            show_error("Confirm password does not match the new password.")
+            pause()
+            continue
+
+        if new_password == old_password:
+            show_error("New password must be different from the old password.")
+            pause()
+            continue
+
+        success, message = change_password_query(person['id'], old_password, new_password)
+        (show_success if success else show_error)(message)
         pause()
-        return person
-    success, message = change_password_query(person['id'], old_password, new_password)
-    (show_success if success else show_error)(message)
-    pause()
-    if success:
-        ok, updated = get_user_by_id(person['id'])
-        if ok:
-            return updated
-    return person
+        if success:
+            ok, updated = get_user_by_id(person['id'])
+            if ok:
+                return updated
+            return person
 
 
 # ============================================================
