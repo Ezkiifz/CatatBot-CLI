@@ -455,14 +455,32 @@ def send_notification_query(sent_by, title, message, category, user_id=None):
     except Exception as exc:
         return False, f"Send notification failed: {exc}"
 
+
 def get_all_activities():
     try:
         con = get_db_connect()
         cur = con.cursor()
-        cur.execute("SELECT user_id FROM activities")
+
+        cur.execute("""
+            SELECT
+                activities.id,
+                activities.user_id,
+                users.fullname,
+                users.username,
+                activities.description,
+                activities.duration,
+                activities.created_at
+            FROM activities
+            LEFT JOIN users ON activities.user_id = users.id
+            ORDER BY activities.created_at DESC
+            LIMIT 4
+        """)
+
         rows = cur.fetchall()
         con.close()
+
         return True, rows
+
     except Exception as exc:
         return False, f"Get activities failed: {exc}"
 
