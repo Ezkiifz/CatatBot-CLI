@@ -630,28 +630,8 @@ def admin_dashboard(admin):
             for u in (all_users or [])
         } if ok_u else {}
 
-        slot_jam = {
-            "06.00": 0, "09.00": 0, "12.00": 0,
-            "15.00": 0, "18.00": 0, "21.00": 0, "00.00": 0
-        }
-        for a in all_activities:
-            waktu_str = str(_row_val(a, 'created_at', ''))
-            if len(waktu_str) >= 13 and waktu_str[11:13].isdigit():
-                jam = int(waktu_str[11:13])
-                if 5 <= jam < 8:
-                    slot_jam["06.00"] += 1
-                elif 8 <= jam < 11:
-                    slot_jam["09.00"] += 1
-                elif 11 <= jam < 14:
-                    slot_jam["12.00"] += 1
-                elif 14 <= jam < 17:
-                    slot_jam["15.00"] += 1
-                elif 17 <= jam < 20:
-                    slot_jam["18.00"] += 1
-                elif 20 <= jam < 23:
-                    slot_jam["21.00"] += 1
-                else:
-                    slot_jam["00.00"] += 1
+       
+        
 
         screen(f"Hello, {_row_val(admin, 'fullname', 'Admin')}!", "Manage users and monitor CatatBot activity.")
 
@@ -661,12 +641,7 @@ def admin_dashboard(admin):
             ("TOTAL ACTIVITIES", total_aktivitas),
         ], w=20)
 
-        print("\n[ User Activity by Hour ]")
-        max_val = max(slot_jam.values()) if any(slot_jam.values()) else 1
-        for label_jam, jumlah in slot_jam.items():
-            panjang_bar = int((jumlah / max_val) * 24) if max_val > 0 else 0
-            bar = "█" * panjang_bar
-            print(f"  {label_jam} | {bar:<24} ({jumlah})")
+        
 
         print("\n[ Recent Activities ]")
         terbaru = sorted(all_activities, key=lambda x: str(_row_val(x, 'created_at', '')), reverse=True)[:4]
