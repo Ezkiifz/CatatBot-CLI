@@ -381,11 +381,21 @@ def chatbot_feat(user):
         user_input = ask("You")
         show_info("How long did you spend on it? (e.g., 1 hour 30 minutes)")
         duration_input = ask("Duration")
+        if not user_input and not duration_input:
+            show_error("Activity and duration cannot be empty.")
+            pause()
+            continue
+        elif not user_input or not duration_input:
+            show_error("Activity or duration cannot be empty.")
+            pause()
+            continue
         obj = {
             "contents": [{
                 "parts": [{
                     "text": (
-                        f"Reply strictly in this exact format without any extra text: "
+                        f"If the user report is not about a daily activity, task, or productivity, "
+                        f"reply strictly with 'INVALID_TOPIC' and nothing else. "
+                        f"otherwise, reply strictly in this exact format without any extra text: "
                         f"\n'Summarize : <short summary in second person ('you')> and i will record your report'. "
                         f"User report: {user_input} and duration: {duration_input}"
                     )
@@ -403,6 +413,10 @@ def chatbot_feat(user):
                 answer = response_data['candidates'][0]['content']['parts'][0]['text']
                 print()
                 card("CatatBot", [answer], bullet="")
+                if answer == "INVALID_TOPIC":
+                    show_error("Please enter a valid daily activity or task.")
+                    pause()
+                    continue
                 history_success, history_msg = chat_activity_query(user['id'], user_input, duration_input)
                 if not history_success:
                     show_error(f"Failed to log activity: {history_msg}")
