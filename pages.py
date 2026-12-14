@@ -65,6 +65,9 @@ def login():
     if not username and not password:
         show_error("Username and password cannot be empty.")
         return None
+    elif not username or not password:
+        show_error("Username or password cannot be empty.")
+        return None
 
     success_user, user_login = login_query(username, password)
     if success_user and user_login:
@@ -91,8 +94,11 @@ def register():
     username = ask("Username")
     email = ask("Email")
 
-    if not fullname or not username or not email:
-        show_error("Registration failed. Do not leave the input empty.")
+    if not fullname and not username and not email:
+        show_error("Registration failed. All fields cannot be empty.")
+        return
+    elif not fullname or not username or not email:
+        show_error("Registration failed. Please fill in all required fields.")
         return
 
     if not email.lower().endswith(("@gmail.com", "@yahoo.com", "@outlook.com")):
