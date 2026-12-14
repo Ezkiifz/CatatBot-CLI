@@ -59,8 +59,12 @@ def login():
     clear_screen()
     header("Welcome Back!", "Login for continue your journey with CatatBot")
     print()
-    username = ask("Username")
+    username = ask("Username").strip()
     password = input_password(f"{'Password'.ljust(18)}: ").strip()
+
+    if not username and not password:
+        show_error("Username and password cannot be empty.")
+        return None
 
     success_user, user_login = login_query(username, password)
     if success_user and user_login:
