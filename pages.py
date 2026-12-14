@@ -86,6 +86,9 @@ def register():
     fullname = ask("Full Name")
     username = ask("Username")
     email = ask("Email")
+    if not email.lower().endswith(("@gmail.com", "@yahoo.com", "@outlook.com")):
+        show_error("Registration failed. Email must end with @gmail.com, @yahoo.com, or @outlook.com.")
+        return
 
     while True:
         show_info(f"(Minimum password is {MIN_PASSWORD} character)")
