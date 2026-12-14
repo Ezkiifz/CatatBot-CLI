@@ -63,12 +63,3 @@ CatatBot-CLI/
 ```bash
 py main.py
 ```
-
-## Command agar Mendapatkan Hak Akses Admin
-```bash
-py -c "import bcrypt; from db import get_db_connect; con = get_db_connect(); pw = bcrypt.hashpw(b'admin123', bcrypt.gensalt()); con.execute('INSERT INTO users (fullname, username, email, password, role, status) VALUES (?, ?, ?, ?, ?, ?)', ('Administrator', 'admin', 'admin@gmail.com', pw, 'admin', 'active')); con.commit(); con.close(); print('Admin created successfully')"
-```
-
-
-
-
