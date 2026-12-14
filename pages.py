@@ -294,7 +294,12 @@ def edit_profile(person):
     screen("Edit Profile", "Leave blank to keep current value")
     fullname = ask("New name") or person['fullname']
     username = ask("New username") or person['username']
-    email = ask("New email") or person['email']
+    new_email = ask("New email").strip()
+    email = new_email or person['email']
+    if new_email and not new_email.lower().endswith(("@gmail.com", "@yahoo.com", "@outlook.com")):
+        show_error("Failed to update profile. Email must end with @gmail.com, @yahoo.com, or @outlook.com.")
+        pause()
+        return person
     success, msg = update_profile_query(person['id'], fullname, username, email)
     (show_success if success else show_error)(msg)
     pause()
