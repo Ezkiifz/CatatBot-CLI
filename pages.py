@@ -536,93 +536,126 @@ def rankings(user):
 # ============================================================
 # User: Notification History
 # ============================================================
+
 def notification_history(user):
     user_id = user['id']
+    keyword = ""
     page = 1
-    f = {"keyword": "", "category": None, "status": None, "date_from": None, "date_to": None}
     pesan = ""
 
     while True:
         _, total_received = count_user_notifications_query(user_id)
+
         ok, result = get_user_notifications_query(
-            user_id, f["keyword"], f["category"], f["status"],
-            f["date_from"], f["date_to"], PER_PAGE, (page - 1) * PER_PAGE
+            user_id,
+            keyword=keyword or None,
+            limit=PER_PAGE,
+            offset=(page - 1) * PER_PAGE
         )
+
         if not ok:
             show_error(result)
             pause()
             return
+
         rows_db, total = result
-        total_pages = max(1, -(-total // PER_PAGE))
-        if page > total_pages:
-            page = total_pages
-            continue
 
-        screen("Notification History", "Track notifications you have received")
-        stat_cards([("TOTAL NOTIFICATIONS", total_received)])
-        print()
-        show_info(f"Filter: search={f['keyword'] or '-'} | category={f['category'] or 'all'} | "
-        f"status={f['status'] or 'all'}")
-        show_info(f"Tanggal: {f['date_from'] or '...'} s/d {f['date_to'] or '...'}")
-        print()
+        total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+        page = max(1, min(page, total_pages))
 
-        rows = []
-        for i, n in enumerate(rows_db, start=1):
-            nomor = (page - 1) * PER_PAGE + i
-            status = "Dibaca" if n['is_read'] else "BARU"
-            rows.append([str(nomor), f"{n['title']} - {n['message']}",
+        screen("Notification History", "All notifications you have received")
+
+        if keyword:
+            show_info(f"Search: {keyword}")
+
+        rows = [
+            [
+                str(i),
+                n['title'] + " - " + n['message'],
                 CATEGORY_LABEL.get(n['category'], n['category']),
-                str(n['created_at'])[:16], status])
-        table(["No", "Deskripsi", "Kategori", "Tanggal", "Status"], rows, [3, 24, 13, 16, 7])
+                str(n['created_at'])[:16],
+                "Read" if n['is_read'] else "Unread"
+            ]
+            for i, n in enumerate(
+                rows_db,
+                start=(page - 1) * PER_PAGE + 1
+            )
+        ]
 
-        mulai = (page - 1) * PER_PAGE + 1 if total else 0
-        akhir = min(page * PER_PAGE, total)
-        show_info(f"Showing {mulai}-{akhir} of {total}  |  Page {page}/{total_pages}")
-        print()
-        print("[N] Next  [P] Prev  [V] Detail  [S] Search  [C] Category")
-        print("[T] Status  [D] Date  [R] Reset  [B] Back")
+        table(
+            ["No", "Notification", "Category", "Date", "Status"],
+            rows,
+            [3, 28, 13, 16, 9]
+        )
+
+        if total > 0:
+            start = (page - 1) * PER_PAGE + 1
+            end = min(page * PER_PAGE, total)
+            show_info(
+                f"Showing {start}-{end} of {total} "
+                f"| Page {page}/{total_pages}"
+            )
+        else:
+            show_info("No notifications found.")
+
+        if page < total_pages:
+            print("[N] Next Page  ", end="")
+        if page > 1:
+            print("[P] Previous Page  ", end="")
+
+        print("[S] Search  [R] Reset")
+        print("[V] View Detail  [B] Back")
+
         if pesan:
             show_error(pesan)
             pesan = ""
-        choice = input("\nChoose: ").strip().lower()
 
-        if choice == "n":
+        choice = input(
+            "\nEnter number to view detail (N/P/S/R/V/B): "
+        ).strip().lower()
+
+        if choice == "":
+            return
+
+        elif choice == "n":
             if page < total_pages:
                 page += 1
             else:
                 pesan = "Already on the last page."
+
         elif choice == "p":
             if page > 1:
                 page -= 1
             else:
                 pesan = "Already on the first page."
+
+        elif choice == "s":
+            keyword = ask("Search notification")
+            page = 1
+
+        elif choice == "r":
+            keyword = ""
+            page = 1
+
         elif choice == "v":
             nomor = ask("Notification number")
-            idx = int(nomor) - (page - 1) * PER_PAGE if nomor.isdigit() else 0
+            idx = (
+                int(nomor) - (page - 1) * PER_PAGE
+                if nomor.isdigit()
+                else 0
+            )
+
             if 1 <= idx <= len(rows_db):
-                notification_detail(rows_db[idx - 1]['id'], user_id)
+                notification_detail(
+                    rows_db[idx - 1]['id'],
+                    user_id
+                )
             else:
                 pesan = "Number not found on this page."
-        elif choice == "s":
-            f["keyword"] = ask("Kata kunci")
-            page = 1
-        elif choice == "c":
-            sel = ask("1=Announcement 2=Reminder, blank=all", 0)
-            f["category"] = {"1": "announcement", "2": "reminder"}.get(sel)
-            page = 1
-        elif choice == "t":
-            sel = ask("1=Read 2=Unread, blank=all", 0)
-            f["status"] = {"1": "read", "2": "unread"}.get(sel)
-            page = 1
-        elif choice == "d":
-            f["date_from"] = ask("From (YYYY-MM-DD)") or None
-            f["date_to"] = ask("Sampai (YYYY-MM-DD)") or None
-            page = 1
-        elif choice == "r":
-            f = {"keyword": "", "category": None, "status": None, "date_from": None, "date_to": None}
-            page = 1
+
         elif choice == "b":
             return
+
         else:
             pesan = "Invalid choice."
 
