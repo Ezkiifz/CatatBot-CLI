@@ -70,30 +70,30 @@ def register_query(fullname, username, email, password):
     except Exception as exc:
         return False, f"Registration failed: {exc}"
 
-def login_query(email, password):
+def login_query(username, password):
     try:
         con = get_db_connect()
         cur = con.cursor()
         cur.execute(
-            "SELECT * FROM users WHERE email = ? AND role = ? AND status = ?",
-            (email, "user", "active")
+            "SELECT * FROM users WHERE username = ? AND role = ? AND status = ?",
+            (username, "user", "active")
         )
         user = cur.fetchone()
         con.close()
         if user and bcrypt.checkpw(password.encode('utf-8'), user['password']):
             return True, user
         else:
-            return False, "Invalid email or password."
+            return False, "Invalid username or password."
     except Exception as exc:
         return False, f"Login Failed: {exc}"
 
-def login_admin_query(email, password):
+def login_admin_query(username, password):
     try:
         con = get_db_connect()
         cur = con.cursor()
         cur.execute(
-        "SELECT * FROM users WHERE email = ? AND role = ? AND status = ?",
-        (email, "admin", "active")
+        "SELECT * FROM users WHERE username = ? AND role = ? AND status = ?",
+        (username, "admin", "active")
 )
         admin = cur.fetchone()
         con.close()

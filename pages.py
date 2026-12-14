@@ -59,24 +59,24 @@ def login():
     clear_screen()
     header("Welcome Back!", "Login for continue your journey with CatatBot")
     print()
-    email = ask("Email")
+    username = ask("Username")
     password = input_password(f"{'Password'.ljust(18)}: ").strip()
 
-    success_user, user_login = login_query(email, password)
+    success_user, user_login = login_query(username, password)
     if success_user and user_login:
         show_success(f"Welcome, {user_login['fullname']}!")
         pause("Press Enter to enter CatatBot...")
         homepage(user_login)
         return user_login
 
-    success_admin, admin_login = login_admin_query(email, password)
+    success_admin, admin_login = login_admin_query(username, password)
     if success_admin and admin_login:
         show_success(f"Welcome, {admin_login['fullname']}! (Admin)")
         pause("Press Enter to enter Dashboard...")
         dashboard(admin_login)
         return admin_login
 
-    show_error("Email or password is incorrect.")
+    show_error("Username or password is incorrect.")
     return None
 
 def register():
