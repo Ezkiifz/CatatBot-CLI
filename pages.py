@@ -101,6 +101,10 @@ def register():
         show_error("Registration failed. Please fill in all required fields.")
         return
 
+    if " " in username:
+        show_error("Registration failed. Username cannot contain spaces.")
+        return
+
     if not email.lower().endswith(("@gmail.com", "@yahoo.com", "@outlook.com")):
         show_error("Registration failed. Email must end with @gmail.com, @yahoo.com, or @outlook.com.")
         return
