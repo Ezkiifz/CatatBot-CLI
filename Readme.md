@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/CatatBot-Logo.png" width="250" alt="Logo-CB">
+  <img src="img/CB-Logo.png" width="250" alt="Logo-CB">
 </p>
 
 # CatatBot-CLI
