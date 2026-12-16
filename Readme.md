@@ -1,6 +1,6 @@
 # CatatBot-CLI
 
-Skrip catatan berbasis chatbot di command line interface (CLI) yang dibuat dengan Python dan SQLite. Pengguna dapat mendaftar, masuk, dan menyimpan catatan pribadi.
+Alat catatan aktivitas semua orang berbasis chatbot Gemini pada command line interface (CLI) yang dibuat dengan Python dan SQLite. Pengguna dapat mendaftar, masuk, dan menyimpan catatan pribadi yang berisi aktivitas yang ingin dilakukan atau yang telah dilakukan pada kegiatan sehari-hari.
 
 ## Fitur
 
@@ -12,11 +12,16 @@ Skrip catatan berbasis chatbot di command line interface (CLI) yang dibuat denga
 
 [![My Skills](https://skillicons.dev/icons?i=py,sqlite)](https://skillicons.dev)
 
-## Struktur Proyek
+## Struktur Proyek Lokal
 
 ```
 CatatBot-CLI/
-├── main.py          
+├── main.py 
+├── ui.py
+├── auth.py
+├── searchLogic.py
+├── user_pages.py
+├── admin_pages.py
 ├── db.py            
 ├── .env            
 ├── .env.example     
@@ -24,13 +29,12 @@ CatatBot-CLI/
 └── README.md
 ```
 
-## Instalasi untuk kolaborasi
+## Instalasi untuk kolaborasi 
 
-1. Kloning repositori ini:
+1. Kloning repositori ini (disarankan buat folder secara mandiri):
 
    ```bash
-   git clone <url-repositori>
-   cd CatatBot-CLI
+   git clone <url-repositori> .
    ```
 
 2. (Opsional) Buat dan aktifkan virtual environment:
@@ -63,3 +67,26 @@ CatatBot-CLI/
 ```bash
 py main.py
 ```
+
+## Cara menjalankan Basis Data
+
+```bash
+py db.py
+```
+
+## Command untuk mendapatkan hak akses Admin (Sesuaikan name, username, email dan password)
+
+```bash
+python -c "from db import get_db_connect; con = get_db_connect(); con.execute(\"INSERT INTO users (fullname, username, email, password, role) VALUES ('', '', '', '', 'admin')\"); con.commit(); con.close(); print('Admin Created Succesfully!')"
+```
+
+## Panduan cara menggunakan CatatBot
+
+[PANDUAN DAN DEMO](https://www.youtube.com/watch?v=Jn8vlTLeu8k)
+
+## Tim Kami
+
+| <img src="https://github.com/fanaism.png" width="100" alt="Safana"> | <img src="https://github.com/zalfalfh.png" width="100" alt="Ratu Zalfa"> | <img src="https://github.com/fannlawliet.png" width="100" alt="Shifan"> | <img src="https://github.com/Ezkiifz.png" width="100" alt="Ezkii"> |
+|:---:|:---:|:---:|:---:|
+| **Safana** | **Ratu Zalfa** | **Shifan** | **Ezkii** |
+| [@fanaism](https://github.com/fanaism) | [@zalfalfh](https://github.com/zalfalfh) | [@fannlawliet](https://github.com/fannlawliet) | [@Ezkiifz](https://github.com/Ezkiifz) |
