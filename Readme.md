@@ -68,12 +68,6 @@ CatatBot-CLI/
 py main.py
 ```
 
-## Cara menjalankan Basis Data
-
-```bash
-py db.py
-```
-
 ## Command untuk mendapatkan hak akses Admin (Sesuaikan name, username, email dan password)
 
 ```bash
