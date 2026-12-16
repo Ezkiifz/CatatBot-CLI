@@ -1,9 +1,11 @@
-# CatatBot-CLI
+<p align="center">
+  <img src="img/CatatBot-Logo.png" width="250" alt="Logo-CB">
+</p>
 
+# CatatBot-CLI
 Alat catatan aktivitas semua orang berbasis chatbot Gemini pada command line interface (CLI) yang dibuat dengan Python dan SQLite. Pengguna dapat mendaftar, masuk, dan menyimpan catatan pribadi yang berisi aktivitas yang ingin dilakukan atau yang telah dilakukan pada kegiatan sehari-hari.
 
 ## Fitur
-
 - Registrasi dan login pengguna
 - Peran pengguna (`admin` dan `user`)
 - Penyimpanan data lokal menggunakan SQLite
@@ -13,7 +15,6 @@ Alat catatan aktivitas semua orang berbasis chatbot Gemini pada command line int
 [![My Skills](https://skillicons.dev/icons?i=py,sqlite)](https://skillicons.dev)
 
 ## Struktur Proyek Lokal
-
 ```
 CatatBot-CLI/
 ├── main.py 
@@ -30,7 +31,6 @@ CatatBot-CLI/
 ```
 
 ## Instalasi untuk kolaborasi 
-
 1. Kloning repositori ini (disarankan buat folder secara mandiri):
 
    ```bash
