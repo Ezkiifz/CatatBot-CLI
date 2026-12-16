@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/CB-Logo.png" width="250" alt="Logo-CB">
+  <img src="img/CB-Logo-2.png" width="160" alt="Logo-CB">
 </p>
 <h1 align="center">Catatbot-CLI</h1>
 Alat catatan aktivitas semua orang berbasis chatbot Gemini pada command line interface (CLI) yang dibuat dengan Python dan SQLite. Pengguna dapat mendaftar, masuk, dan menyimpan catatan pribadi yang berisi aktivitas yang ingin dilakukan atau yang telah dilakukan pada kegiatan sehari-hari.
