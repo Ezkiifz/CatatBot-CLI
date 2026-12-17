@@ -848,10 +848,41 @@ def dashboard(admin):
 # ============================================================
 # Admin: Manage Users
 # ============================================================
+SORT_FIELDS = {"1": "id", "2": "username", "3": "role"}
+
+def sort_value(u, sort_by):
+    if sort_by == "username":
+        return u['username'].lower()
+    elif sort_by == "role":
+        return (u['role'], u['id'])
+    else:
+        return u['id']
+
+def sort_users(users, sort_by, descending):
+    data = list(users)
+    for i in range(1, len(data)):
+        current = data[i]
+        current_value = sort_value(current, sort_by)
+        j = i - 1
+        while j >= 0:
+            other_value = sort_value(data[j], sort_by)
+            if descending:
+                must_move = other_value < current_value
+            else:
+                must_move = other_value > current_value
+            if not must_move:
+                break
+            data[j + 1] = data[j]
+            j -= 1
+        data[j + 1] = current
+    return data
+
 def manage_user_data_page(admin_id=None):
     keyword = ""
     page = 1
     pesan = ""
+    sort_by = "id"
+    descending = False
     while True:
         success, users = get_all_users_query()
         if not success:
@@ -863,6 +894,8 @@ def manage_user_data_page(admin_id=None):
             show_error(users)
             pause()
             return
+        
+        users = sort_users(users, sort_by, descending)
 
         total = len(users)
         total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
@@ -889,7 +922,8 @@ def manage_user_data_page(admin_id=None):
         menu_item("3", "Delete User")
         menu_item("4", "Search User")
         menu_item("5", "Search Reset")
-        menu_item("6", "Back to Previous Menu")
+        menu_item("6", "Sort Users")
+        menu_item("7", "Back to Previous Menu")
         if pesan:
             show_error(pesan)
             pesan = ""
@@ -926,10 +960,27 @@ def manage_user_data_page(admin_id=None):
             keyword = ""
             page = 1
         elif choice == "6":
+            print("\nSort by:")
+            menu_item("1", "ID")
+            menu_item("2", "Username")
+            menu_item("3", "Role")
+            pilih_sort = ask("Choose sort field (1-3)").strip()
+            if pilih_sort not in SORT_FIELDS:
+                pesan = "Invalid sort option."
+                continue
+            urutan = ask("Order (A = Ascending, D = Descending)").strip().lower()
+            if urutan not in ("a", "d"):
+                pesan = "Invalid sort order."
+                continue
+            sort_by = SORT_FIELDS[pilih_sort]
+            descending = (urutan == "d")
+            page = 1
+        elif choice == "7":
             return
         else:
             pesan = "Invalid choice."
 
+            
 def view_user_detail(user_id):
     success, user = get_user_detail_query(user_id)
     if not success:
